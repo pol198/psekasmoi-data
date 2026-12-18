@@ -21,14 +21,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Εγκατάσταση
-        run: pip install requests pandas xlrd openpyxl
+        run: pip install requests pandas xlrd openpyxl defusedxml
       - name: Λήψη και μετατροπή
         run: python pipeline/update.py
       - name: Αποθήκευση αν άλλαξε κάτι
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "psekasmoi-bot"
           git config user.email "psekasmoi-bot@users.noreply.github.com"
@@ -37,5 +41,5 @@ jobs:
             echo "Δεν υπάρχουν αλλαγές."
           else
             git commit -m "Δεδομένα ΥΠΑΑΤ $(python -c "import json;print(json.load(open('ppp-meta.json'))['updated'])")"
-            git push
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" HEAD:${{ github.ref_name }}
           fi
